@@ -1,0 +1,24 @@
+[package]
+name = "xtask"
+description = "Sovereign Commons build, inventory, reproducibility and release tooling"
+license = "Apache-2.0"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+# Hashing for manifests, inventories and release records.
+sha2 = "0.11"
+serde_json = "1"
+# Two independent Ed25519 implementations check every release signature
+# (Technical Specification TS-SEC-05): RustCrypto's, through the ssh-key crate,
+# and ed25519-compact, through this crate's own SSHSIG parser.
+ssh-key = { version = "0.7", default-features = false, features = ["std", "ed25519"] }
+ed25519-compact = { version = "2", default-features = false, features = ["std"] }
+base64ct = { version = "1", features = ["alloc"] }
+
+[lints]
+workspace = true

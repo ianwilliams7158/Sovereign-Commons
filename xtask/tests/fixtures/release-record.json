@@ -1,0 +1,33 @@
+{
+  "artefacts": [
+    {
+      "file": "sc-node.exe",
+      "sha256": "4b2e0d1f6a6c7b8e9d0c1b2a39485766758493a2b1c0d9e8f7a6b5c4d3e2f101",
+      "size": 7,
+      "target": "x86_64-pc-windows-msvc"
+    },
+    {
+      "file": "sc-node",
+      "sha256": "9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d5e4f30211203f4e5d6c7b8a9",
+      "size": 5,
+      "target": "x86_64-unknown-linux-musl"
+    }
+  ],
+  "build_instructions": "docs/REPRODUCIBLE-BUILDS.md",
+  "format": "sovereign-commons/release-record/1",
+  "inputs": {
+    "Cargo.lock": "0000000000000000000000000000000000000000000000000000000000000000",
+    "DEPENDENCIES.csv": "0000000000000000000000000000000000000000000000000000000000000000",
+    "release/maintainers": "0000000000000000000000000000000000000000000000000000000000000000",
+    "release/rebuilders": "0000000000000000000000000000000000000000000000000000000000000000",
+    "rust-toolchain.toml": "0000000000000000000000000000000000000000000000000000000000000000",
+    "specs/MANIFEST.sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "source": {
+    "commit": "0000000000000000000000000000000000000000",
+    "repository": "https://github.com/ianwilliams7158/Sovereign-Commons",
+    "tree": "0000000000000000000000000000000000000000"
+  },
+  "toolchain": "1.100.1",
+  "version": "0.0.0"
+}

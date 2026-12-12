@@ -1,0 +1,7 @@
+# The exact compiler every build uses. Changing it changes the binaries, so it is
+# changed only on purpose, in its own commit, and the reproducibility check is
+# run again on every platform.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]

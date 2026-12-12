@@ -1,0 +1,3 @@
+[alias]
+# Project tooling: `cargo xtask help` lists the commands.
+xtask = "run --locked --package xtask --"

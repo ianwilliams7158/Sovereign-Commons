@@ -1,0 +1,9 @@
+# Release keys (Technical Specification TS-SEC-01).
+#
+# Exactly three Ed25519 SSH keys, held by three different maintainers. A release
+# counts only when at least two of them have signed its release record.
+# Format (OpenSSH allowed-signers), one key per line:
+#
+#   name@example.org namespaces="sovereign-commons-release" ssh-ed25519 AAAA...
+#
+# No maintainers are registered yet. See docs/RELEASE-SIGNING.md.

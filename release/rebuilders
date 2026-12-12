@@ -1,0 +1,10 @@
+# Rebuilder keys (Technical Specification TS-SEC-02).
+#
+# Independent rebuilders rebuild each release from source on their own machines
+# and sign an attestation that their binaries match. A release is verified only
+# when at least two of them have done so. A rebuilder key may not also be a
+# maintainer key. Format (OpenSSH allowed-signers), one key per line:
+#
+#   name@example.org namespaces="sovereign-commons-rebuild" ssh-ed25519 AAAA...
+#
+# No rebuilders are registered yet. See docs/REPRODUCIBLE-BUILDS.md.

@@ -1,0 +1,4 @@
+# Test maintainers for the xtask tests. These are not anyone's real keys.
+maintainer-one@example.org namespaces="sovereign-commons-release" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGUA+i+2IA0o+rUNgag6VqJWdxxV2aU/JwK7G7L9SH5W
+maintainer-two@example.org namespaces="sovereign-commons-release" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH7WoBYhJ3A/yjJT/SRJxGmn5RxYQKIVpUn52/hZ0md9
+maintainer-three@example.org namespaces="sovereign-commons-release" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM9Ybl1cXqkjmB4ScRBye6TbiNrrI6YsIQDchbWI0bH8

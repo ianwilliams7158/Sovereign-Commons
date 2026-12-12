@@ -1,0 +1,26 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "xtask"]
+default-members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+repository = "https://github.com/ianwilliams7158/Sovereign-Commons"
+authors = ["Sovereign Commons contributors"]
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# Release builds are made reproducible by `cargo xtask release-build`, which adds
+# path remapping and platform linker settings on top of this profile.
+[profile.release]
+codegen-units = 1
+lto = true
+debug = false
+strip = "symbols"
+incremental = false

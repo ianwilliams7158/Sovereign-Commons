@@ -1,0 +1,156 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Builds and tests every change on Linux, Windows and macOS, on x86-64 and ARM64;
+# checks that each platform's release build is reproducible; and compile-checks
+# the node for other processors and operating systems. Actions are pinned to
+# exact commits.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - windows-latest
+          - windows-11-arm
+          - macos-latest
+          - macos-15-intel
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install rustup if the runner lacks it
+        run: |
+          if command -v rustup >/dev/null 2>&1; then exit 0; fi
+          if [ "$RUNNER_OS" = Windows ]; then
+            case "$RUNNER_ARCH" in
+              ARM64) host=aarch64-pc-windows-msvc ;;
+              *) host=x86_64-pc-windows-msvc ;;
+            esac
+            curl -sSfL -o rustup-init.exe "https://static.rust-lang.org/rustup/dist/$host/rustup-init.exe"
+            ./rustup-init.exe -y --no-modify-path --default-toolchain none --profile minimal
+            rm rustup-init.exe
+            echo "$USERPROFILE\\.cargo\\bin" >> "$GITHUB_PATH"
+          else
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path --default-toolchain none --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Install the pinned Rust toolchain
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --component rustfmt,clippy
+          rustc --version
+
+      - name: Add the static release target (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          rustup target add "$(rustc -vV | sed -n 's/^host: //p' | sed 's/-linux-gnu/-linux-musl/')"
+
+      - name: Check the specifications and the dependency inventory
+        run: cargo xtask check
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Lint
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Test
+        run: cargo test --workspace --locked
+
+      - name: Check the release build is reproducible
+        run: cargo xtask repro-check
+
+      - name: Build the release binary
+        run: cargo xtask release-build
+
+      - name: Keep the release binary and its hash
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sc-node-${{ matrix.os }}
+          path: target/sc-release/
+          if-no-files-found: error
+
+  other-platforms:
+    name: Other platforms
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CHECK_TARGETS: >-
+        armv7-unknown-linux-gnueabihf
+        i686-unknown-linux-gnu
+        riscv64gc-unknown-linux-gnu
+        powerpc64le-unknown-linux-gnu
+        s390x-unknown-linux-gnu
+        x86_64-unknown-freebsd
+        x86_64-unknown-netbsd
+        x86_64-unknown-illumos
+        aarch64-linux-android
+        i686-pc-windows-msvc
+      RELEASE_TARGETS: >-
+        aarch64-unknown-linux-musl
+        armv7-unknown-linux-musleabihf
+        riscv64gc-unknown-linux-musl
+        i686-unknown-linux-musl
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned Rust toolchain and the other platforms' standard libraries
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+          rustup target add $CHECK_TARGETS $RELEASE_TARGETS
+
+      - name: Compile-check the node for each platform
+        run: |
+          for target in $CHECK_TARGETS; do
+            echo "::group::$target"
+            cargo check --locked --package sc-node --target "$target"
+            echo "::endgroup::"
+          done
+
+      - name: Build static Linux release binaries for other processors
+        run: |
+          for target in $RELEASE_TARGETS; do
+            cargo xtask release-build --target "$target"
+          done
+
+      - name: Keep the release binaries and their hashes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sc-node-linux-other-processors
+          path: target/sc-release/
+          if-no-files-found: error

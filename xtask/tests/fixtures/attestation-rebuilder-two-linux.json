@@ -1,0 +1,16 @@
+{
+  "all_match": true,
+  "format": "sovereign-commons/rebuild-attestation/1",
+  "host": "x86_64-unknown-linux-gnu",
+  "rebuilder": "rebuilder-two",
+  "record_sha256": "d1c6df539148854fe2dd12cdaf312cea0554c8b3ac09bbd9b7749b456b4e4fbf",
+  "results": [
+    {
+      "expected": "9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d5e4f30211203f4e5d6c7b8a9",
+      "match": true,
+      "rebuilt": "9a8b7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d5e4f30211203f4e5d6c7b8a9",
+      "target": "x86_64-unknown-linux-musl"
+    }
+  ],
+  "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

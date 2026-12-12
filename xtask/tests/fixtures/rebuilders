@@ -1,0 +1,3 @@
+# Test rebuilders for the xtask tests. These are not anyone's real keys.
+rebuilder-one@example.org namespaces="sovereign-commons-rebuild" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJI0lt1YBM1nPc3r8QAHmQ1Yilkr7rvfdSusvdz5U/Lv
+rebuilder-two@example.org namespaces="sovereign-commons-rebuild" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII/Kgl6ZdKbX5OfN+/HtK3R8g5Wo5IJbj0q8L6s/cc4t
