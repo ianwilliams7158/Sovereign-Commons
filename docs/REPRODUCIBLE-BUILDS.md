@@ -37,8 +37,10 @@ build tooling.
 - **Windows.** Linked by Microsoft's `link.exe` with `/Brepro`, which removes the
   time stamp. Two computers match when they have the same Visual Studio linker
   and Windows SDK versions.
-- **macOS.** Linked by Apple's linker. Two computers match when they have the
-  same Xcode or Command Line Tools version.
+- **macOS.** Linked by Apple's linker without a debug map (`-S`): the linker
+  derives each binary's UUID from its output, and the debug map would put the
+  build folder into it. Two computers match when they have the same Xcode or
+  Command Line Tools version.
 
 ## Checking it yourself
 

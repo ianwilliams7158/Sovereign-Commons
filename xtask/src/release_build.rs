@@ -65,6 +65,13 @@ pub fn rustflags(source_root: &Path, target: &str) -> Vec<String> {
         // No time stamp in the executable header.
         flags.push("-Clink-arg=/Brepro".to_string());
     }
+    if target.contains("-apple-") {
+        // Apple's linker derives the binary's UUID from its whole output, before
+        // rustc strips it, and that output includes a debug map naming every
+        // object file by its full path. Without the debug map (-S), the UUID no
+        // longer depends on the build folder.
+        flags.push("-Clink-arg=-Wl,-S".to_string());
+    }
     flags
 }
 
@@ -312,6 +319,10 @@ mod tests {
         assert!(windows.contains(&"-Clink-arg=/Brepro".to_string()));
         assert!(!windows.iter().any(|f| f.contains("rust-lld")));
         let mac = rustflags(root, "aarch64-apple-darwin");
-        assert!(!mac.iter().any(|f| f.starts_with("-Clink")));
+        assert!(mac.contains(&"-Clink-arg=-Wl,-S".to_string()));
+        assert!(
+            !mac.iter()
+                .any(|f| f.contains("rust-lld") || f.contains("Brepro"))
+        );
     }
 }
