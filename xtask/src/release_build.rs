@@ -94,7 +94,10 @@ pub fn check_target_installed(target: &str) -> Result<()> {
 
 pub fn build(source_root: &Path, target: &str) -> Result<Built> {
     check_target_installed(target)?;
-    let source_root = plain(source_root);
+    let source_root = plain(
+        &fs::canonicalize(source_root)
+            .map_err(|e| format!("cannot find {}: {e}", source_root.display()))?,
+    );
     let target_dir = source_root.join("target");
     let mut command = cargo();
     command
@@ -161,7 +164,10 @@ pub fn repro_check(root: &Path, target: &str) -> Result<(Built, Built)> {
     // Fetch every dependency once, so that both builds use the same sources.
     status(cargo().current_dir(root).args(["fetch", "--locked"]))?;
 
-    let base = plain(&std::env::temp_dir()).join(format!("sc-repro-{}", std::process::id()));
+    // The real path, not a link to it (macOS reaches its temporary folder through
+    // /var, a link to /private/var), so that the folder mapping matches.
+    let temp = fs::canonicalize(std::env::temp_dir()).unwrap_or_else(|_| std::env::temp_dir());
+    let base = plain(&temp).join(format!("sc-repro-{}", std::process::id()));
     let _ = fs::remove_dir_all(&base);
     let first = base.join("one").join("sovereign-commons");
     let second = base
@@ -184,15 +190,84 @@ pub fn repro_check(root: &Path, target: &str) -> Result<(Built, Built)> {
         Ok((a, b))
     } else {
         Err(format!(
-            "the two builds differ for {target}; both copies are kept in {} for inspection",
-            base.display()
+            "the two builds differ for {target}; both copies are kept in {} for inspection\n{}",
+            base.display(),
+            describe_difference(&a.file, &b.file)
         ))
     }
+}
+
+/// Describes how two binaries differ: where their bytes diverge, and any text
+/// found in one but not the other, which usually names the cause (a folder
+/// name, a time stamp, a random file name).
+pub fn describe_difference(first: &Path, second: &Path) -> String {
+    let (Ok(x), Ok(y)) = (fs::read(first), fs::read(second)) else {
+        return "the two binaries could not be read for comparison".into();
+    };
+    let mut lines = vec![format!("sizes: {} and {} bytes", x.len(), y.len())];
+
+    let mut regions: Vec<(usize, usize)> = Vec::new();
+    for (offset, _) in x.iter().zip(&y).enumerate().filter(|(_, (p, q))| p != q) {
+        match regions.last_mut() {
+            Some((_, end)) if offset <= *end + 16 => *end = offset,
+            _ => regions.push((offset, offset)),
+        }
+    }
+    lines.push(format!(
+        "{} differing region(s) within the common length",
+        regions.len()
+    ));
+    let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
+    for &(start, end) in regions.iter().take(6) {
+        let stop = (end + 1).min(start + 32);
+        lines.push(format!(
+            "  {start:#x}..={end:#x}: {} / {}",
+            hex(&x[start..stop]),
+            hex(&y[start..stop])
+        ));
+    }
+
+    let text = |data: &[u8]| -> std::collections::BTreeSet<String> {
+        data.split(|byte| !(0x20..0x7f).contains(byte))
+            .filter(|run| run.len() >= 6)
+            .map(|run| String::from_utf8_lossy(run).into_owned())
+            .collect()
+    };
+    let (tx, ty) = (text(&x), text(&y));
+    for (label, only) in [
+        ("only in the first: ", tx.difference(&ty)),
+        ("only in the second:", ty.difference(&tx)),
+    ] {
+        for found in only.take(12) {
+            lines.push(format!("{label} {found}"));
+        }
+    }
+    lines.join("\n")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn differences_are_described() {
+        let dir = std::env::temp_dir().join(format!("sc-xtask-diff-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let (a, b) = (dir.join("a"), dir.join("b"));
+        fs::write(&a, b"\x00\x01/Users/one/target/x.o\x00stamp=1111").unwrap();
+        fs::write(&b, b"\x00\x01/Users/two/target/x.o\x00stamp=2222").unwrap();
+        let report = describe_difference(&a, &b);
+        assert!(report.contains("sizes: 34 and 34 bytes"), "{report}");
+        assert!(
+            report.contains("only in the first:  /Users/one/target/x.o"),
+            "{report}"
+        );
+        assert!(
+            report.contains("only in the second: /Users/two/target/x.o"),
+            "{report}"
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn the_host_standard_library_is_found() {
