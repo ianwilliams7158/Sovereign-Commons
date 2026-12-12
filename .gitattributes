@@ -1,0 +1,15 @@
+# Every text file is stored and checked out with LF line endings on every
+# platform, so that a Windows checkout builds exactly the same bytes as a Linux
+# or macOS one.
+* text=auto eol=lf
+
+# Preserved specifications are kept byte for byte: their hashes are recorded in
+# specs/MANIFEST.sha256 and must match on every platform.
+specs/** -text
+xtask/tests/fixtures/** -text
+LICENSES/** -text
+
+*.docx binary
+*.pdf binary
+*.png binary
+*.zip binary
